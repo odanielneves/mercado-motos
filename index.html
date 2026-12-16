@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mercado de Motos - Painel</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #f5f6f8; color: #1b1f24; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  p.sub { margin: 0 0 16px; color: #5a6270; font-size: .9rem; }
+  .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  .note { font-size: .8rem; color: #7a808c; margin-top: 8px; }
+  canvas { max-height: 320px; }
+</style>
+</head>
+<body>
+<h1>Mercado de motocicletas no Brasil</h1>
+<p class="sub">Emplacamentos (Fenabrave) e interesse de busca (Google Trends). Atualizado manualmente.</p>
+
+<div class="card">
+  <h2>Motos elétricas: emplacamentos mensais</h2>
+  <canvas id="eletricas"></canvas>
+  <p class="note" id="eletricas-note"></p>
+</div>
+
+<div class="card">
+  <h2>Interesse de busca no Brasil (Google Trends, 0 a 100)</h2>
+  <canvas id="trends"></canvas>
+  <p class="note">Valores relativos ao maior pico do período exportado. Não comparável entre downloads diferentes.</p>
+</div>
+
+<script>
+async function loadCSV(path) {
+  const res = await fetch(path);
+  const text = await res.text();
+  const [header, ...rows] = text.trim().split('\n');
+  const cols = header.split(',');
+  return rows.filter(r => r.trim()).map(r => {
+    const vals = r.split(',');
+    return Object.fromEntries(cols.map((c, i) => [c.trim(), vals[i]?.trim()]));
+  });
+}
+
+async function renderFenabrave() {
+  const rows = (await loadCSV('data/fenabrave.csv')).filter(r => r.categoria === 'eletricas');
+  rows.sort((a, b) => a.periodo.localeCompare(b.periodo));
+  new Chart(document.getElementById('eletricas'), {
+    type: 'bar',
+    data: {
+      labels: rows.map(r => r.periodo),
+      datasets: [{ label: 'Elétricas', data: rows.map(r => Number(r.emplacamentos)), backgroundColor: '#2e7d5b' }]
+    },
+    options: { plugins: { legend: { display: false } } }
+  });
+  document.getElementById('eletricas-note').textContent =
+    'Fonte: Fenabrave, informativo mensal. Confira os valores no informativo oficial antes de publicar.';
+}
+
+async function renderTrends() {
+  const rows = await loadCSV('data/trends.csv');
+  if (rows.length === 0) return;
+  const datas = [...new Set(rows.map(r => r.data))].sort();
+  const termos = [...new Set(rows.map(r => r.termo))];
+  const cores = ['#2e7d5b', '#1f6feb', '#d97706', '#9333ea'];
+  new Chart(document.getElementById('trends'), {
+    type: 'line',
+    data: {
+      labels: datas,
+      datasets: termos.map((t, i) => ({
+        label: t,
+        borderColor: cores[i % cores.length],
+        data: datas.map(d => Number(rows.find(r => r.data === d && r.termo === t)?.interesse ?? null)),
+        tension: 0.3
+      }))
+    }
+  });
+}
+
+renderFenabrave();
+renderTrends();
+</script>
+</body>
+</html>
