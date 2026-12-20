@@ -148,7 +148,7 @@ def baixar_caged(periodo: str) -> list[dict]:
         cabecalho = [normaliza(c) for c in next(leitor)]
         try:
             i_cbo = next(i for i, c in enumerate(cabecalho) if c.startswith("cbo2002"))
-            i_saldo = next(i for i, c in enumerate(cabecalho) if c.startswith("saldomovimentacao"))
+            i_saldo = next(i for i, c in enumerate(cabecalho) if c.startswith("saldomovimen"))
         except StopIteration:
             raise RuntimeError(f"Colunas esperadas não encontradas: {cabecalho}")
 
