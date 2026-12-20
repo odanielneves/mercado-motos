@@ -18,8 +18,15 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Instalar 7z (para abrir os arquivos do CAGED)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full
+
       - name: Coletar séries do Banco Central
         run: python scripts/coleta_bcb.py
+
+      - name: Coletar Comex Stat e CAGED
+        run: python scripts/coleta_mdic_mte.py
+        continue-on-error: true   # não bloqueia os dados do BCB se falhar
 
       - name: Gravar alterações, se houver
         run: |
@@ -29,6 +36,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nenhuma alteração nos dados."
           else
-            git commit -m "Atualiza dados do Banco Central"
+            git commit -m "Atualiza dados"
             git push
           fi
