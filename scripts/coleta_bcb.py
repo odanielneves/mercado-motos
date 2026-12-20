@@ -1,67 +1,99 @@
-"""Coleta séries do Banco Central (SGS) e grava em data/juros.csv.
+"""Coleta séries do Banco Central (SGS) e grava em data/.
 
-Usa apenas a biblioteca padrão do Python, então não precisa de instalação extra.
-Roda pelo GitHub Actions, mas também pode ser executado localmente:
+- data/juros.csv: séries mensais de juros (usado pelo painel).
+- data/indicadores.csv: séries de câmbio e confiança, uma linha por mês.
 
-    python scripts/coleta_bcb.py
+Usa apenas a biblioteca padrão do Python. Roda pelo GitHub Actions
+ou localmente:  python scripts/coleta_bcb.py
 """
 
 import csv
 import json
 import sys
 import urllib.request
+from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
-# Série do Banco Central -> nome interno usado no painel.
-# Confirme a unidade da série (% ao ano) na página do dataset antes de publicar.
-SERIES = {
-    "20749": "juros_veiculos_pf",
-}
-
 API = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados?formato=json&dataInicial={inicio}"
-SAIDA = Path(__file__).resolve().parent.parent / "data" / "juros.csv"
-DATA_INICIAL = "01/01/2021"  # início do histórico que queremos manter
+DATA_INICIAL = "01/01/2021"
+RAIZ = Path(__file__).resolve().parent.parent / "data"
+
+# Juros mensais: código SGS -> nome interno. Unidade: % ao ano.
+JUROS = {"20749": "juros_veiculos_pf"}
+
+# Indicadores: código SGS -> (nome, agregação mensal).
+# "media" = média dos valores diários do mês; "ultimo" = último valor publicado no mês.
+INDICADORES = {
+    "1": ("cambio_dolar_venda", "media"),        # dólar comercial, venda (diário)
+    "4393": ("confianca_consumidor", "ultimo"),  # FGV, confiança do consumidor (mensal)
+}
 
 
 def baixar(codigo: str) -> list[dict]:
     url = API.format(codigo=codigo, inicio=DATA_INICIAL)
-    with urllib.request.urlopen(url, timeout=60) as resp:
+    with urllib.request.urlopen(url, timeout=120) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
+def para_float(valor: str) -> float:
+    return float(valor.replace(",", "."))
+
+
 def para_periodo(data_br: str) -> str:
-    """Converte dd/mm/aaaa para AAAA-MM."""
     dia, mes, ano = data_br.split("/")
     return f"{ano}-{mes}"
 
 
-def main() -> int:
+def coletar_juros() -> list[dict]:
     linhas = []
-    for codigo, nome in SERIES.items():
+    for codigo, nome in JUROS.items():
         registros = baixar(codigo)
         if not registros:
-            print(f"Série {codigo} veio vazia.", file=sys.stderr)
-            return 1
+            raise RuntimeError(f"Série {codigo} veio vazia.")
+        unicas = {}
         for r in registros:
-            valor = r["valor"].replace(",", ".")
-            linhas.append({
-                "data": para_periodo(r["data"]),
-                "serie": nome,
-                "taxa_pct_ao_ano": valor,
-            })
+            unicas[para_periodo(r["data"])] = para_float(r["valor"])
+        for periodo in sorted(unicas):
+            linhas.append({"data": periodo, "serie": nome, "taxa_pct_ao_ano": unicas[periodo]})
+    return linhas
 
-    # Mantém um registro por período e série (o último valor publicado no mês).
-    unicas = {(l["data"], l["serie"]): l for l in linhas}
-    linhas = sorted(unicas.values(), key=lambda l: (l["serie"], l["data"]))
 
-    SAIDA.parent.mkdir(parents=True, exist_ok=True)
-    with SAIDA.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=["data", "serie", "taxa_pct_ao_ano"])
+def coletar_indicadores() -> list[dict]:
+    linhas = []
+    for codigo, (nome, agregacao) in INDICADORES.items():
+        registros = baixar(codigo)
+        if not registros:
+            raise RuntimeError(f"Série {codigo} veio vazia.")
+        por_mes = defaultdict(list)
+        for r in registros:
+            por_mes[para_periodo(r["data"])].append(para_float(r["valor"]))
+        for periodo in sorted(por_mes):
+            valores = por_mes[periodo]
+            valor = sum(valores) / len(valores) if agregacao == "media" else valores[-1]
+            linhas.append({"data": periodo, "serie": nome, "valor": round(valor, 4)})
+    return linhas
+
+
+def gravar(caminho: Path, campos: list[str], linhas: list[dict]):
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    with caminho.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=campos)
         writer.writeheader()
         writer.writerows(linhas)
 
-    print(f"{len(linhas)} linhas gravadas em {SAIDA} em {date.today().isoformat()}.")
+
+def main() -> int:
+    try:
+        juros = coletar_juros()
+        indicadores = coletar_indicadores()
+    except Exception as erro:
+        print(f"Falha na coleta: {erro}", file=sys.stderr)
+        return 1
+
+    gravar(RAIZ / "juros.csv", ["data", "serie", "taxa_pct_ao_ano"], juros)
+    gravar(RAIZ / "indicadores.csv", ["data", "serie", "valor"], indicadores)
+    print(f"{len(juros)} linhas de juros e {len(indicadores)} de indicadores em {date.today().isoformat()}.")
     return 0
 
 
