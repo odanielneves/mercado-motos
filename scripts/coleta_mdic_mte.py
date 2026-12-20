@@ -84,6 +84,7 @@ def coletar_comex(inicio: str, fim: str) -> list[dict]:
     except urllib.error.HTTPError as erro:
         raise RuntimeError(f"Comex Stat respondeu {erro.code}: {erro.read()[:500]!r}")
 
+    print("Resposta Comex (início):", str(dados)[:800])
     registros = dados.get("data", {}).get("list") if isinstance(dados.get("data"), dict) else dados.get("data")
     if registros is None:
         raise RuntimeError(f"Formato inesperado do Comex Stat: {str(dados)[:500]}")
@@ -142,7 +143,7 @@ def baixar_caged(periodo: str) -> list[dict]:
 
         proc = subprocess.Popen(["7z", "x", "-so", str(local)], stdout=subprocess.PIPE)
         leitor = csv.reader(
-            (linha.decode("utf-8", "replace") for linha in proc.stdout),
+            (linha.decode("latin-1") for linha in proc.stdout),
             delimiter=";",
         )
         cabecalho = [normaliza(c) for c in next(leitor)]
