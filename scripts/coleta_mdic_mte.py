@@ -84,18 +84,17 @@ def coletar_comex(inicio: str, fim: str) -> list[dict]:
     except urllib.error.HTTPError as erro:
         raise RuntimeError(f"Comex Stat respondeu {erro.code}: {erro.read()[:500]!r}")
 
-    print("Resposta Comex (início):", str(dados)[:800])
     registros = dados.get("data", {}).get("list") if isinstance(dados.get("data"), dict) else dados.get("data")
     if registros is None:
         raise RuntimeError(f"Formato inesperado do Comex Stat: {str(dados)[:500]}")
 
     linhas = []
     for r in registros:
-        ncm = str(r.get("ncm", ""))
+        ncm = str(r.get("coNcm", ""))
         if ncm not in NCMS:
             continue
         linhas.append({
-            "periodo": f"{r['year']}-{int(r['month']):02d}" if "year" in r else str(r.get("monthNumber", "")),
+            "periodo": f"{r['year']}-{int(r['monthNumber']):02d}",
             "ncm": ncm,
             "categoria": NCMS[ncm],
             "fob_usd": r.get("metricFOB", ""),
@@ -128,7 +127,7 @@ def localizar_arquivo(ftp: ftplib.FTP, nome: str, caminho: str = "", profundidad
 def baixar_caged(periodo: str) -> list[dict]:
     aaaamm = periodo.replace("-", "")
     nome = f"CAGEDMOV{aaaamm}.7z"
-    ftp = ftplib.FTP(FTP_HOST, timeout=300)
+    ftp = ftplib.FTP(FTP_HOST, timeout=300, encoding="latin-1")
     ftp.login()
     caminho = localizar_arquivo(ftp, nome)
     if not caminho:
