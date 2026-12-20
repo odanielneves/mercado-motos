@@ -7,7 +7,7 @@ data,serie,taxa_pct_ao_ano
 2021-06,juros_veiculos_pf,21.59
 2021-07,juros_veiculos_pf,21.94
 2021-08,juros_veiculos_pf,22.65
-2021-09,juros_veiculos_pf,23.90
+2021-09,juros_veiculos_pf,23.9
 2021-10,juros_veiculos_pf,24.81
 2021-11,juros_veiculos_pf,27.45
 2021-12,juros_veiculos_pf,26.79
@@ -19,8 +19,8 @@ data,serie,taxa_pct_ao_ano
 2022-06,juros_veiculos_pf,27.43
 2022-07,juros_veiculos_pf,27.64
 2022-08,juros_veiculos_pf,27.42
-2022-09,juros_veiculos_pf,27.10
-2022-10,juros_veiculos_pf,27.20
+2022-09,juros_veiculos_pf,27.1
+2022-10,juros_veiculos_pf,27.2
 2022-11,juros_veiculos_pf,27.65
 2022-12,juros_veiculos_pf,28.68
 2023-01,juros_veiculos_pf,29.05
@@ -44,7 +44,7 @@ data,serie,taxa_pct_ao_ano
 2024-07,juros_veiculos_pf,25.45
 2024-08,juros_veiculos_pf,25.72
 2024-09,juros_veiculos_pf,25.51
-2024-10,juros_veiculos_pf,25.90
+2024-10,juros_veiculos_pf,25.9
 2024-11,juros_veiculos_pf,26.39
 2024-12,juros_veiculos_pf,27.51
 2025-01,juros_veiculos_pf,29.52
@@ -55,13 +55,13 @@ data,serie,taxa_pct_ao_ano
 2025-06,juros_veiculos_pf,27.59
 2025-07,juros_veiculos_pf,27.29
 2025-08,juros_veiculos_pf,27.34
-2025-09,juros_veiculos_pf,27.30
+2025-09,juros_veiculos_pf,27.3
 2025-10,juros_veiculos_pf,27.43
 2025-11,juros_veiculos_pf,27.02
 2025-12,juros_veiculos_pf,26.44
 2026-01,juros_veiculos_pf,27.72
 2026-02,juros_veiculos_pf,27.28
-2026-03,juros_veiculos_pf,26.60
+2026-03,juros_veiculos_pf,26.6
 2026-04,juros_veiculos_pf,26.64
 2026-05,juros_veiculos_pf,26.31
 2026-06,juros_veiculos_pf,26.44
